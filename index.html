@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>目前 IP 查詢｜IP、ISP、DNS 延遲、測速與網路診斷</title>
+<meta name="description" content="免費查詢目前公開 IP、國家、城市、ISP、ASN，測量主要 DNS 延遲、下載上傳速度，檢查 DNS/WebRTC 洩漏、IP 黑名單信譽與台灣節點 traceroute。紀錄只存你的瀏覽器。">
+<meta name="keywords" content="IP查詢,目前IP,ISP,DNS延遲,測速,DNS洩漏,WebRTC洩漏,traceroute,黑名單,網路診斷">
+<meta property="og:type" content="website">
+<meta property="og:title" content="目前 IP 查詢｜網路診斷工具">
+<meta property="og:description" content="查 IP、國家、ISP、DNS 延遲、網速與洩漏檢查，一頁完成。">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="目前 IP 查詢｜網路診斷工具">
+<meta name="twitter:description" content="查 IP、國家、ISP、DNS 延遲、網速與洩漏檢查，一頁完成。">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"目前 IP 查詢","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","inLanguage":"zh-Hant","description":"查詢目前公開 IP、ISP、DNS 延遲、網速與網路洩漏檢查。","offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"}}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"什麼是公開 IP？","acceptedAnswer":{"@type":"Answer","text":"公開 IP 是你的網路對外連線時，網站看到的位址，通常由 ISP 或 VPN 出口決定。"}},{"@type":"Question","name":"為什麼 IP 定位城市不準？","acceptedAnswer":{"@type":"Answer","text":"IP 定位依 ISP 網段資料推估，常落在機房或總部城市，只能作參考。"}},{"@type":"Question","name":"網頁版 ping 是真的 ping 嗎？","acceptedAnswer":{"@type":"Answer","text":"不是。瀏覽器無法發 ICMP，本頁測 HTTPS 回應時間作為延遲近似值。"}}]}
+</script>
+<style>
+:root{--bg:#0b1220;--card:#121c30;--card2:#0f1830;--text:#e8eefc;--muted:#9fb0cf;--line:#243355;--accent:#4da3ff;--good:#35d07f;--warn:#ffb020;--bad:#ff5c6c}
+@media(prefers-color-scheme:light){:root{--bg:#f4f7fd;--card:#fff;--card2:#eef3fd;--text:#14213d;--muted:#5a6b8c;--line:#d5dfef;--accent:#1668dc}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC",sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 60px}h1{font-size:1.7rem;margin:.2em 0}h2{font-size:1.2rem;margin:0 0 10px}h3{font-size:1rem}
+.sub{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}
+.bigip{font-size:clamp(1.6rem,6vw,2.6rem);font-weight:800;word-break:break-all;letter-spacing:.02em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.item{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.item b{display:block;color:var(--muted);font-size:.82rem;font-weight:600}.item span{word-break:break-word}
+button{background:var(--accent);color:#fff;border:0;border-radius:9px;padding:9px 15px;cursor:pointer;font-size:.95rem}button.secondary{background:transparent;color:var(--accent);border:1px solid var(--accent)}button:disabled{opacity:.5;cursor:wait}
+input,select{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:.95rem;min-width:0}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:10px 0}.row input{flex:1}
+table{width:100%;border-collapse:collapse;font-size:.93rem}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.bar{height:9px;background:var(--card2);border-radius:99px;overflow:hidden;min-width:70px}.bar i{display:block;height:100%;background:var(--accent)}
+.good{color:var(--good)}.warn{color:var(--warn)}.bad{color:var(--bad)}.muted{color:var(--muted)}pre{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+canvas{width:100%;height:180px;background:var(--card2);border:1px solid var(--line);border-radius:10px}details{border-top:1px solid var(--line);padding:9px 0}summary{cursor:pointer;font-weight:600}
+code{background:var(--card2);padding:1px 5px;border-radius:5px}.small{font-size:.88rem}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>目前 IP 查詢</h1>
+<p class="sub">查目前公開 IP、國家、ISP 與 ASN，測 DNS 延遲和網速，檢查洩漏與 IP 信譽。偵測紀錄只存你的瀏覽器，本站沒有伺服器保存你的 IP。</p>
+</header>
+
+<section class="card" aria-label="目前 IP">
+<h2>你的目前公開 IP</h2>
+<div class="bigip" id="currentIp">偵測中…</div>
+<p id="detectStatus" class="muted">正在透過多個通道偵測…</p>
+<div class="row">
+<button id="redetect">重新偵測</button>
+<button class="secondary" id="copyIp">複製 IP</button>
+<label><input type="checkbox" id="maskToggle"> 遮罩模式（截圖分享用）</label>
+</div>
+<div class="grid" id="detailGrid"></div>
+<div class="grid" style="margin-top:10px">
+<div class="item"><b>IPv4</b><span id="ipv4">偵測中…</span></div>
+<div class="item"><b>IPv6</b><span id="ipv6">偵測中…</span></div>
+<div class="item"><b>裝置時區</b><span id="deviceTz">—</span></div>
+<div class="item"><b>時區比對</b><span id="tzCheck">—</span></div>
+</div>
+</section>
+
+<section class="card">
+<h2>查詢其他 IP</h2>
+<div class="row"><input id="manualIp" placeholder="輸入公開 IP，例如 8.8.8.8" inputmode="text"><button id="manualBtn">查詢</button></div>
+<p class="small muted">內網、loopback、保留位址會被拒絕，避免被拿來掃描內網。</p>
+<div id="manualResult"></div>
+</section>
+
+<section class="card">
+<h2>Ping 主要 DNS（延遲測量）</h2>
+<p class="small muted">瀏覽器無法發真正的 ICMP ping，這裡測 HTTPS 端點回應時間作為延遲近似值，不代表下載網速。每家測 5 次。</p>
+<div class="row"><button id="dnsPingBtn">開始測量</button><span id="dnsPingStatus" class="muted"></span></div>
+<div id="dnsPingResult"></div>
+</section>
+
+<section class="card">
+<h2>下載／上傳測速</h2>
+<p class="small muted">使用 Cloudflare 測速節點。測速會消耗流量，行動網路請留意。Bufferbloat 為測速時延遲與閒置延遲的差。</p>
+<div class="row"><button id="speedBtn">開始測速</button><span id="speedStatus" class="muted"></span></div>
+<div class="grid">
+<div class="item"><b>下載</b><span id="dlSpeed">尚未測量</span></div>
+<div class="item"><b>上傳</b><span id="ulSpeed">尚未測量</span></div>
+<div class="item"><b>閒置延遲</b><span id="idleLat">尚未測量</span></div>
+<div class="item"><b>Bufferbloat</b><span id="bufferbloat">尚未測量</span></div>
+</div>
+</section>
+
+<section class="card">
+<h2>DNS 洩漏＋WebRTC 洩漏檢查</h2>
+<div class="row"><button id="leakBtn">開始檢查</button><span id="leakStatus" class="muted"></span></div>
+<div id="leakResult"><p class="muted">尚未檢查。用 VPN 時，DNS 解析器與 WebRTC 暴露的 IP 應與 VPN 出口一致。</p></div>
+</section>
+
+<section class="card">
+<h2>自訂目標連續測量</h2>
+<p class="small muted">輸入任意公開網域或 IP，每秒測一次 HTTPS 延遲，共 30 次（非 ICMP）。內網與 localhost 目標會被拒絕。</p>
+<div class="row"><input id="customTarget" placeholder="例如 example.com 或 1.1.1.1"><button id="customBtn">開始</button><button class="secondary" id="customStop" disabled>停止</button></div>
+<canvas id="customChart" width="1000" height="220"></canvas>
+<p id="customStats" class="muted">尚未測量</p>
+</section>
+
+<section class="card">
+<h2>Traceroute 到主要 DNS</h2>
+<p class="small muted">瀏覽器拿不到你裝置的逐跳路由。下方 Globalping 結果是<strong>台灣探測節點</strong>的路徑，不是你的裝置路徑；要看自己的路徑請在本機執行指令。</p>
+<div class="row">
+<select id="traceTarget"><option>1.1.1.1</option><option>8.8.8.8</option><option>9.9.9.9</option><option>168.95.1.1</option><option>101.101.101.101</option></select>
+<button id="traceBtn">從台灣節點 traceroute</button><span id="traceStatus" class="muted"></span>
+</div>
+<pre id="traceResult">尚未執行</pre>
+<h3>在本機執行（你的真實路徑）</h3>
+<pre id="localCmd">Windows: tracert 1.1.1.1
+macOS / Linux: traceroute 1.1.1.1</pre>
+<div class="row"><button class="secondary" id="copyCmd">複製指令</button></div>
+</section>
+
+<section class="card">
+<h2>IP 信譽檢查</h2>
+<p class="small muted">查目前 IP（或上方手動查詢的 IP）在 10 個 DNS 黑名單、Tor 出口與 RDAP 的狀態。<code>127.0.0.x</code> 是黑名單回傳代碼，表示列入原因，不是被查詢的 IP，也不是 localhost。</p>
+<div class="row"><button id="repBtn">檢查信譽</button><span id="repStatus" class="muted"></span></div>
+<div id="repResult"><p class="muted">尚未檢查</p></div>
+</section>
+
+<section class="card">
+<h2>完整報告與偵測紀錄</h2>
+<div class="row">
+<button id="copyReport">複製文字報告</button>
+<button class="secondary" id="copyJson">複製 JSON</button>
+<label><input type="checkbox" id="reportMask"> 報告遮罩 IP</label>
+<button class="secondary" id="clearHistory">清除本機紀錄</button>
+</div>
+<p id="reportStatus" class="muted"></p>
+<div id="history"><p class="muted">尚無紀錄（只存在你的瀏覽器 localStorage）</p></div>
+</section>
+
+<section class="card">
+<h2>隱私說明</h2>
+<p>這是純靜態頁面，沒有本站伺服器接收或保存你的 IP；偵測紀錄只存在你的瀏覽器 localStorage，可隨時清除。為了完成查詢，你的 IP 會被以下第三方服務看到：</p>
+<ul>
+<li><strong>ipwho.is、ipinfo.io、api.ipify.org</strong>：偵測公開 IP 與地理／ISP 資訊。</li>
+<li><strong>Cloudflare、Google、Quad9</strong>：DNS 延遲與測速端點。</li>
+<li><strong>edns.ip-api.com</strong>：DNS 洩漏檢查（顯示實際解析器）。</li>
+<li><strong>Globalping</strong>：台灣節點 traceroute（只送目標 DNS 位址）。</li>
+<li><strong>Google Public DNS（DoH）、各黑名單、RDAP、Tor Onionoo</strong>：IP 信譽查詢（送出被查的 IP）。</li>
+<li><strong>WebRTC STUN</strong>：取得裝置公開 IP 候選。</li>
+</ul>
+<p class="small muted">各服務有自己的隱私政策與查詢額度；額度用完或被擋時，頁面會顯示查不到，不會捏造數據。</p>
+</section>
+
+<section class="card">
+<h2>常見問題與測量方法</h2>
+<details><summary>什麼是公開 IP？</summary><p>你的網路對外連線時網站看到的位址，由 ISP 或 VPN 出口決定，和裝置的內網 IP（192.168.x.x）不同。</p></details>
+<details><summary>為什麼城市定位不準？</summary><p>IP 定位依 ISP 網段資料推估，常落在機房或總部城市，經緯度只能作參考，不是 GPS。</p></details>
+<details><summary>VPN／DNS／WebRTC 洩漏是什麼？</summary><p>用 VPN 時若 DNS 請求或 WebRTC 仍暴露原本 ISP 的 IP，網站就可能看出你的真實網路，稱為洩漏。</p></details>
+<details><summary>黑名單回傳 127.0.0.4 是什麼意思？</summary><p>以 SPFBL 為例，127.0.0.4 表示非郵件伺服器（住宅／NAT／動態 IP）的政策標記，家用 IP 很正常，不代表寄過垃圾信。127.0.0.2 才是不良信譽。</p></details>
+<details><summary>網頁版 ping 為什麼只是近似值？</summary><p>瀏覽器不能發 ICMP，只能測 HTTPS 回應時間，包含 TLS 與伺服器處理時間，通常比真 ping 高。</p></details>
+<details><summary>traceroute 為什麼不是我的路徑？</summary><p>瀏覽器無法取得裝置逐跳路由；Globalping 顯示台灣探測節點的路徑，要看自己的請在本機執行 tracert／traceroute。</p></details>
+<details><summary>準確度免責</summary><p>地理、ISP、Proxy/VPN 判斷來自第三方資料庫，可能錯誤或過時；測速與延遲受當下網路影響。本工具供診斷參考，不保證結果。</p></details>
+<details><summary>使用條款要點</summary><p>請勿用本頁掃描他人網路或大量灌查詢；查詢額度來自免費公開服務，請合理使用。</p></details>
+</section>
+<footer class="sub small">目前 IP 查詢・純靜態開源頁面・紀錄只存你的瀏覽器</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const state={ip:null,detail:null,manualIp:null,dnsPing:null,speed:{},leak:null,custom:null,trace:null,reputation:null};
+function esc(s){return String(s==null?"—":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function maskIp(ip){if(!ip)return ip;if(ip.includes(":")){const p=ip.split(":");return p.slice(0,3).join(":")+":****"}const p=ip.split(".");return p.length===4?p[0]+"."+p[1]+".*.*":ip}
+function shownIp(ip){return $("maskToggle").checked?maskIp(ip):ip}
+async function fetchTimeout(url,opts,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||8000);try{return await fetch(url,Object.assign({},opts||{},{signal:c.signal,cache:"no-store"}))}finally{clearTimeout(t)}}
+async function fetchJson(url,ms){const r=await fetchTimeout(url,{},ms);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
+function jsonp(url,ms){return new Promise((resolve,reject)=>{const cb="cb"+Math.random().toString(36).slice(2);const s=document.createElement("script");const t=setTimeout(()=>{cleanup();reject(new Error("timeout"))},ms||8000);function cleanup(){clearTimeout(t);delete window[cb];s.remove()}window[cb]=d=>{cleanup();resolve(d)};s.onerror=()=>{cleanup();reject(new Error("load failed"))};s.src=url+(url.includes("?")?"&":"?")+"callback="+cb;document.head.appendChild(s)})}
+function isPrivateIp(ip){
+ if(!ip)return true;ip=String(ip).trim().toLowerCase();
+ if(ip==="localhost"||ip.endsWith(".local")||ip.endsWith(".internal"))return true;
+ if(ip.includes(":")){return ip==="::1"||ip==="::"||ip.startsWith("fe8")||ip.startsWith("fe9")||ip.startsWith("fea")||ip.startsWith("feb")||ip.startsWith("fc")||ip.startsWith("fd")||ip.startsWith("ff")}
+ const p=ip.split(".").map(Number);if(p.length!==4||p.some(n=>isNaN(n)||n<0||n>255))return true;
+ const[a,b]=p;return a===0||a===10||a===127||(a===172&&b>=16&&b<=31)||(a===192&&b===168)||(a===169&&b===254)||(a===100&&b>=64&&b<=127)||(a===192&&b===0)||(a===198&&b===51)||(a===203&&b===0)||a>=224;
+}
+function normalize(d,ip){
+ if(!d)return null;
+ const c=d.connection||{},tz=d.timezone||{};
+ return{ip:d.ip||ip||null,type:d.type||(String(d.ip||ip||"").includes(":")?"IPv6":"IPv4"),
+ country:d.country||d.country_name||null,countryCode:d.country_code||d.countryCode||null,region:d.region||null,city:d.city||null,
+ continent:d.continent||null,latitude:d.latitude!=null?d.latitude:(d.loc?d.loc.split(",")[0]:null),longitude:d.longitude!=null?d.longitude:(d.loc?d.loc.split(",")[1]:null),
+ isp:c.isp||d.isp||d.org||null,org:c.org||d.org||null,asn:c.asn||(d.asn&&d.asn.asn)||null,asnOrg:c.asn_org||null,
+ hostname:d.hostname||null,timezone:typeof tz==="string"?tz:(tz.id||d.timezone||null),callingCode:d.calling_code||null,
+ currency:d.currency&&(d.currency.code||d.currency)||null,flag:d.flag&&(d.flag.emoji||d.flag)||null,
+ proxy:d.security?!!d.security.proxy:null,vpn:d.security?!!d.security.vpn:null,hosting:d.security?!!d.security.hosting:null};
+}
+async function lookupDetail(ip){
+ try{const d=await fetchJson("https://ipwho.is/"+encodeURIComponent(ip));if(d&&d.success!==false&&d.ip)return normalize(d,ip)}catch(e){}
+ try{const d=await jsonp("https://ipinfo.io/"+encodeURIComponent(ip)+"/json");if(d&&d.ip)return normalize(d,ip)}catch(e){}
+ try{const d=await fetchJson("https://freeipapi.com/api/json/"+encodeURIComponent(ip));if(d&&(d.ipAddress||d.ip))return normalize(Object.assign({},d,{ip:d.ipAddress||d.ip,country:d.countryName,region:d.regionName,city:d.cityName,latitude:d.latitude,longitude:d.longitude}),ip)}catch(e){}
+ return null;
+}
+function detailHtml(d){
+ if(!d)return '<p class="bad">查不到詳細資訊（來源可能被擋或額度用完）</p>';
+ const rows=[["IP",shownIp(d.ip)],["類型",d.type],["國家",(d.flag?d.flag+" ":"")+(d.country||"—")+(d.countryCode?" ("+d.countryCode+")":"")],["洲",d.continent],["地區",d.region],["城市",d.city],["ISP",d.isp],["組織",d.org],["ASN",d.asn?("AS"+String(d.asn).replace(/^AS/i,"")+(d.asnOrg?" "+d.asnOrg:"")):null],["主機名稱 (Reverse DNS)",d.hostname],["時區",d.timezone],["經緯度",(d.latitude!=null&&d.longitude!=null)?d.latitude+", "+d.longitude:null],["電話國碼",d.callingCode?"+"+d.callingCode:null],["貨幣",d.currency],["Proxy 推估",d.proxy==null?null:(d.proxy?"可能":"未偵測到")],["VPN 推估",d.vpn==null?null:(d.vpn?"可能":"未偵測到")],["機房/Hosting 推估",d.hosting==null?null:(d.hosting?"可能":"未偵測到")]];
+ let h=rows.filter(r=>r[1]!=null&&r[1]!=="").map(r=>'<div class="item"><b>'+esc(r[0])+'</b><span>'+esc(r[1])+'</span></div>').join("");
+ if(d.latitude!=null&&d.longitude!=null)h+='<div class="item"><b>地圖</b><span><a href="https://www.openstreetmap.org/?mlat='+encodeURIComponent(d.latitude)+'&mlon='+encodeURIComponent(d.longitude)+'#map=10/'+encodeURIComponent(d.latitude)+'/'+encodeURIComponent(d.longitude)+'" target="_blank" rel="noopener">在 OpenStreetMap 開啟</a></span></div>';
+ return h;
+}
+function webrtcIps(ms){
+ return new Promise(resolve=>{
+  const found=new Set();let pc;
+  try{pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"}]})}catch(e){resolve([]);return}
+  const done=()=>{try{pc.close()}catch(e){}resolve([...found])};
+  const t=setTimeout(done,ms||3500);
+  pc.onicecandidate=e=>{if(!e.candidate){clearTimeout(t);done();return}const m=e.candidate.candidate.match(/(\d{1,3}(?:\.\d{1,3}){3}|[a-f0-9]*:[a-f0-9:]+)/i);if(m)found.add(m[1])};
+  pc.createDataChannel("x");pc.createOffer().then(o=>pc.setLocalDescription(o)).catch(()=>{clearTimeout(t);done()});
+ });
+}
+function saveHistory(ip){
+ try{const k="ipcheck_history";const arr=JSON.parse(localStorage.getItem(k)||"[]");const prev=arr[0]&&arr[0].ip;arr.unshift({ip:ip,at:new Date().toISOString(),changed:!!prev&&prev!==ip});localStorage.setItem(k,JSON.stringify(arr.slice(0,20)))}catch(e){}
+ renderHistory();
+}
+function renderHistory(){
+ let arr=[];try{arr=JSON.parse(localStorage.getItem("ipcheck_history")||"[]")}catch(e){}
+ if(!arr.length){$("history").innerHTML='<p class="muted">尚無紀錄（只存在你的瀏覽器 localStorage）</p>';return}
+ const changes=arr.filter(x=>x.changed).length;
+ $("history").innerHTML='<p class="muted">共 '+arr.length+' 筆，IP 變更 '+changes+' 次（只存本機）</p>'+arr.map(x=>'<div class="item" style="margin:6px 0"><b>'+esc(new Date(x.at).toLocaleString())+(x.changed?"・IP 已變更":"")+'</b><span>'+esc(shownIp(x.ip))+'</span></div>').join("");
+}
+async function detect(){
+ $("currentIp").textContent="偵測中…";$("detectStatus").textContent="正在透過多個通道偵測…";$("detailGrid").innerHTML="";
+ $("deviceTz").textContent=Intl.DateTimeFormat().resolvedOptions().timeZone||"—";
+ let detail=null,channel=null;
+ try{const d=await fetchJson("https://ipwho.is/");if(d&&d.success!==false&&d.ip){detail=normalize(d);channel="ipwho.is 直接查詢"}}catch(e){}
+ if(!detail){try{const d=await jsonp("https://api.ipify.org?format=jsonp");if(d&&d.ip){channel="ipify JSONP";detail=await lookupDetail(d.ip)||{ip:d.ip}}}catch(e){}}
+ if(!detail){try{const d=await jsonp("https://ipinfo.io/json");if(d&&d.ip){channel="ipinfo JSONP";detail=normalize(d)}}catch(e){}}
+ if(!detail){const ips=await webrtcIps(3500);const pub=ips.find(x=>!isPrivateIp(x));if(pub){channel="WebRTC";detail=await lookupDetail(pub)||{ip:pub}}}
+ if(!detail||!detail.ip){
+  $("currentIp").textContent="偵測不到目前 IP";
+  $("detectStatus").innerHTML='所有通道都被目前網路或瀏覽器擋下。可到 <a href="https://ipwho.is/" target="_blank" rel="noopener">ipwho.is</a> 查看自己的 IP 後貼到下方查詢。';
+  return;
+ }
+ state.ip=detail.ip;state.detail=detail;
+ $("currentIp").textContent=shownIp(detail.ip);
+ $("detectStatus").textContent="偵測通道："+channel+"・"+new Date().toLocaleString();
+ $("detailGrid").innerHTML=detailHtml(detail);
+ const devTz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+ $("tzCheck").textContent=detail.timezone?(detail.timezone===devTz?"一致":"不一致（裝置 "+devTz+"／IP "+detail.timezone+"，可能使用 VPN）"):"—";
+ saveHistory(detail.ip);
+ jsonp("https://api.ipify.org?format=jsonp").then(d=>{$("ipv4").textContent=d&&d.ip?shownIp(d.ip):"查不到"}).catch(()=>{$("ipv4").textContent="查不到（可能無 IPv4 或被擋）"});
+ jsonp("https://api6.ipify.org?format=jsonp").then(d=>{$("ipv6").textContent=d&&d.ip?shownIp(d.ip):"查不到"}).catch(()=>{$("ipv6").textContent="查不到（可能無 IPv6 或被擋）"});
+}
+$("redetect").onclick=detect;
+$("maskToggle").onchange=()=>{if(state.ip)$("currentIp").textContent=shownIp(state.ip);if(state.detail)$("detailGrid").innerHTML=detailHtml(state.detail);renderHistory()};
+$("copyIp").onclick=async()=>{if(state.ip){await navigator.clipboard.writeText(shownIp(state.ip));$("detectStatus").textContent="IP 已複製"}};
+$("manualBtn").onclick=async()=>{
+ const ip=$("manualIp").value.trim();
+ if(!ip||isPrivateIp(ip)){$("manualResult").innerHTML='<p class="bad">請輸入公開 IP；內網、loopback 與保留位址不查詢。</p>';return}
+ $("manualResult").innerHTML='<p class="muted">查詢中…</p>';
+ const d=await lookupDetail(ip);state.manualIp=ip;
+ $("manualResult").innerHTML=d?'<div class="grid">'+detailHtml(d)+'</div>':'<p class="bad">查不到這個 IP 的詳細資訊。</p>';
+};
+</script>
+<script>
+"use strict";
+async function timedFetch(url,opts){
+ const t0=performance.now();
+ try{await fetchTimeout(url,Object.assign({mode:"no-cors"},opts||{}),6000);return performance.now()-t0}catch(e){return null}
+}
+function stats(arr){
+ const ok=arr.filter(x=>x!=null);if(!ok.length)return null;
+ const avg=ok.reduce((a,b)=>a+b,0)/ok.length;
+ const jitter=ok.length>1?ok.slice(1).reduce((s,x,i)=>s+Math.abs(x-ok[i]),0)/(ok.length-1):0;
+ return{avg:avg,min:Math.min(...ok),max:Math.max(...ok),jitter:jitter,ok:ok.length,total:arr.length};
+}
+const DNS_TARGETS=[
+ {name:"Cloudflare",ip:"1.1.1.1",url:"https://cloudflare-dns.com/dns-query?name=example.com&type=A"},
+ {name:"Google",ip:"8.8.8.8",url:"https://dns.google/resolve?name=example.com&type=A"},
+ {name:"Quad9",ip:"9.9.9.9",url:"https://dns.quad9.net/dns-query?name=example.com&type=A"},
+ {name:"HiNet",ip:"168.95.1.1",url:"https://168.95.1.1/"},
+ {name:"TWNIC",ip:"101.101.101.101",url:"https://101.101.101.101/"}
+];
+$("dnsPingBtn").onclick=async()=>{
+ $("dnsPingBtn").disabled=true;$("dnsPingResult").innerHTML="";const results=[];
+ for(const t of DNS_TARGETS){
+  $("dnsPingStatus").textContent="測量 "+t.name+" "+t.ip+" …";
+  const arr=[];for(let i=0;i<5;i++){arr.push(await timedFetch(t.url+(t.url.includes("?")?"&":"?")+"r="+Date.now()+"_"+i))}
+  results.push({name:t.name,ip:t.ip,stats:stats(arr)});
+ }
+ state.dnsPing=results;$("dnsPingStatus").textContent="完成 "+new Date().toLocaleTimeString();
+ const maxAvg=Math.max(...results.map(r=>r.stats?r.stats.avg:0),1);
+ $("dnsPingResult").innerHTML="<table><tr><th>DNS</th><th>平均</th><th>最小</th><th>最大</th><th>抖動</th><th>成功</th><th></th></tr>"+
+  results.map(r=>r.stats?"<tr><td>"+esc(r.name)+"<br><span class='muted'>"+esc(r.ip)+"</span></td><td>"+r.stats.avg.toFixed(0)+" ms</td><td>"+r.stats.min.toFixed(0)+"</td><td>"+r.stats.max.toFixed(0)+"</td><td>"+r.stats.jitter.toFixed(0)+"</td><td>"+r.stats.ok+"/"+r.stats.total+"</td><td><div class='bar'><i style='width:"+Math.round(r.stats.avg/maxAvg*100)+"%'></i></div></td></tr>"
+  :"<tr><td>"+esc(r.name)+" "+esc(r.ip)+"</td><td colspan='6' class='bad'>測不到（端點可能被擋或不支援 HTTPS）</td></tr>").join("")+"</table>"+
+  '<p class="small muted">數字為 HTTPS 回應時間近似值；被擋的端點可能快速失敗而失真，請以成功次數與相對比較為準。</p>';
+ $("dnsPingBtn").disabled=false;
+};
+async function measureLatency(){const a=[];for(let i=0;i<3;i++)a.push(await timedFetch("https://cloudflare-dns.com/dns-query?name=example.com&type=A&r="+Date.now()+"_"+i));const s=stats(a);return s?s.avg:null}
+$("speedBtn").onclick=async()=>{
+ $("speedBtn").disabled=true;state.speed={};
+ try{
+  $("speedStatus").textContent="測閒置延遲…";
+  const idle=await measureLatency();state.speed.idleMs=idle;$("idleLat").textContent=idle?idle.toFixed(0)+" ms":"測不到";
+  $("speedStatus").textContent="下載測速中…";
+  let loadedLat=null;const latPromise=(async()=>{await new Promise(r=>setTimeout(r,600));loadedLat=await measureLatency()})();
+  const bytes=10000000,t0=performance.now();
+  const resp=await fetchTimeout("https://speed.cloudflare.com/__down?bytes="+bytes+"&r="+Date.now(),{},30000);
+  if(!resp.ok)throw new Error("download HTTP "+resp.status);
+  let received=0;
+  if(resp.body&&resp.body.getReader){const reader=resp.body.getReader();for(;;){const{done,value}=await reader.read();if(done)break;received+=value.length}}
+  else{received=(await resp.arrayBuffer()).byteLength}
+  const dlSec=(performance.now()-t0)/1000;const dl=received*8/dlSec/1e6;
+  state.speed.downloadMbps=dl;$("dlSpeed").textContent=dl.toFixed(1)+" Mbps";
+  await latPromise;
+  if(idle&&loadedLat){const bb=loadedLat-idle;state.speed.bufferbloatMs=bb;$("bufferbloat").textContent=(bb>=0?"+":"")+bb.toFixed(0)+" ms（測速時 "+loadedLat.toFixed(0)+" ms）"}
+  else $("bufferbloat").textContent="測不到";
+  $("speedStatus").textContent="上傳測速中…";
+  const upBytes=2000000;const payload=new Uint8Array(upBytes);
+  const u0=performance.now();
+  const ur=await fetchTimeout("https://speed.cloudflare.com/__up",{method:"POST",body:payload},30000);
+  if(!ur.ok)throw new Error("upload HTTP "+ur.status);
+  await ur.text().catch(()=>{});
+  const ul=upBytes*8/((performance.now()-u0)/1000)/1e6;
+  state.speed.uploadMbps=ul;$("ulSpeed").textContent=ul.toFixed(1)+" Mbps";
+  $("speedStatus").textContent="完成 "+new Date().toLocaleTimeString();
+ }catch(e){
+  $("speedStatus").innerHTML='<span class="bad">測速失敗：'+esc(e.message)+'（端點可能被目前網路擋下，不顯示假數字）</span>';
+  if(!state.speed.downloadMbps)$("dlSpeed").textContent="測不到";
+  if(!state.speed.uploadMbps)$("ulSpeed").textContent="測不到";
+ }
+ $("speedBtn").disabled=false;
+};
+$("leakBtn").onclick=async()=>{
+ $("leakBtn").disabled=true;$("leakStatus").textContent="檢查中…";
+ let dns=null;try{dns=await jsonp("https://edns.ip-api.com/json")}catch(e){}
+ const rtc=await webrtcIps(4000);
+ const pubRtc=rtc.filter(x=>!isPrivateIp(x));
+ state.leak={dns:dns,webrtc:rtc};
+ let h="";
+ if(dns&&dns.dns)h+='<div class="item"><b>DNS 解析器</b><span>'+esc(shownIp(dns.dns.ip||""))+"・"+esc(dns.dns.geo||"")+'</span></div>';
+ else h+='<div class="item"><b>DNS 解析器</b><span class="bad">查不到（服務可能被擋）</span></div>';
+ h+='<div class="item"><b>WebRTC 候選 IP</b><span>'+(rtc.length?esc(rtc.map(shownIp).join("、")):"無（可能被瀏覽器遮罩或擋下）")+'</span></div>';
+ let verdict="資料不足，無法判讀。";
+ if(state.ip&&pubRtc.length)verdict=pubRtc.includes(state.ip)?"WebRTC 公開 IP 與目前 IP 一致，未見明顯洩漏。":"WebRTC 暴露了與目前 IP 不同的公開 IP，使用 VPN 時請注意。";
+ h+='<div class="item"><b>判讀</b><span>'+esc(verdict)+'</span></div>';
+ h+='<p class="small muted">現代瀏覽器常用 mDNS 名稱遮罩本機 IP，看不到內網 IP 是正常保護。</p>';
+ $("leakResult").innerHTML='<div class="grid">'+h+'</div>';
+ $("leakStatus").textContent="完成";$("leakBtn").disabled=false;
+};
+let customStopFlag=false;
+function drawChart(arr){
+ const c=$("customChart"),ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);
+ const ok=arr.filter(x=>x!=null);if(!ok.length)return;
+ const max=Math.max(...ok)*1.15||1;
+ ctx.strokeStyle="#4da3ff";ctx.lineWidth=3;ctx.beginPath();let started=false;
+ arr.forEach((v,i)=>{if(v==null){started=false;return}const x=20+i*(c.width-40)/29,y=c.height-20-(v/max)*(c.height-40);if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y)});
+ ctx.stroke();ctx.fillStyle="#9fb0cf";ctx.font="22px sans-serif";ctx.fillText("max "+Math.max(...ok).toFixed(0)+" ms",20,28);
+}
+$("customStop").onclick=()=>{customStopFlag=true};
+$("customBtn").onclick=async()=>{
+ let target=$("customTarget").value.trim().replace(/^https?:\/\//,"").split("/")[0];
+ if(!target||isPrivateIp(target)){$("customStats").innerHTML='<span class="bad">請輸入公開網域或 IP；內網與 localhost 不測量。</span>';return}
+ customStopFlag=false;$("customBtn").disabled=true;$("customStop").disabled=false;
+ const arr=[];
+ for(let i=0;i<30&&!customStopFlag;i++){
+  arr.push(await timedFetch("https://"+target+"/?r="+Date.now()+"_"+i));
+  drawChart(arr);const s=stats(arr);
+  $("customStats").textContent=s?("已測 "+arr.length+"/30・平均 "+s.avg.toFixed(0)+" ms・最小 "+s.min.toFixed(0)+"・最大 "+s.max.toFixed(0)+"・抖動 "+s.jitter.toFixed(0)+"・失敗 "+(arr.length-s.ok)+" 次（掉包推估）"):"已測 "+arr.length+"/30・全部失敗";
+  if(i<29)await new Promise(r=>setTimeout(r,1000));
+ }
+ state.custom={target:target,stats:stats(arr),samples:arr};
+ $("customBtn").disabled=false;$("customStop").disabled=true;
+};
+</script>
+<script>
+"use strict";
+$("traceTarget").onchange=()=>{const t=$("traceTarget").value;$("localCmd").textContent="Windows: tracert "+t+"\nmacOS / Linux: traceroute "+t};
+$("copyCmd").onclick=async()=>{await navigator.clipboard.writeText($("localCmd").textContent);$("traceStatus").textContent="指令已複製"};
+$("traceBtn").onclick=async()=>{
+ const target=$("traceTarget").value;$("traceBtn").disabled=true;$("traceStatus").textContent="建立 Globalping 測量…";$("traceResult").textContent="執行中…";
+ try{
+  const r=await fetchTimeout("https://api.globalping.io/v1/measurements",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"traceroute",target:target,locations:[{country:"TW"}],limit:1})},15000);
+  if(!r.ok)throw new Error("Globalping HTTP "+r.status);
+  const created=await r.json();const id=created.id;if(!id)throw new Error("未取得測量編號");
+  let data=null;
+  for(let i=0;i<20;i++){
+   await new Promise(res=>setTimeout(res,2000));
+   data=await fetchJson("https://api.globalping.io/v1/measurements/"+id,10000);
+   $("traceStatus").textContent="狀態："+data.status;
+   if(data.status==="finished")break;
+  }
+  const first=data&&data.results&&data.results[0];
+  const raw=first&&first.result&&(first.result.rawOutput||JSON.stringify(first.result.hops||first.result,null,2));
+  const probe=first&&first.probe?("節點："+[first.probe.city,first.probe.country,first.probe.network].filter(Boolean).join("・")+"\n"):"";
+  $("traceResult").textContent=raw?(probe+"（台灣探測節點路徑，不是你的裝置路徑）\n\n"+raw):"測量未完成或無結果，請稍後再試。";
+  state.trace={target:target,raw:raw||null,probe:probe.trim()};
+ }catch(e){
+  $("traceResult").textContent="Globalping 查詢失敗："+e.message+"。可改用上方本機指令查看自己的路徑。";
+ }
+ $("traceBtn").disabled=false;
+};
+const DNSBL=[
+ {name:"SPFBL",zone:"dnsbl.spfbl.net",codes:{"127.0.0.2":["bad","不良信譽（濫用通報確認）"],"127.0.0.3":["warn","可疑來源"],"127.0.0.4":["policy","政策標記：住宅/NAT/動態 IP（非郵件伺服器），家用 IP 很正常、不代表寄過垃圾信"],"127.0.0.5":["warn","該網段濫用處理不佳"]}},
+ {name:"SpamCop",zone:"bl.spamcop.net",codes:{}},
+ {name:"Barracuda",zone:"b.barracudacentral.org",codes:{}},
+ {name:"UCEPROTECT-1",zone:"dnsbl-1.uceprotect.net",codes:{}},
+ {name:"PSBL",zone:"psbl.surriel.com",codes:{}},
+ {name:"DroneBL",zone:"dnsbl.dronebl.org",codes:{"127.0.0.2":["warn","疑似殭屍/Proxy"],"127.0.0.3":["warn","IRC 濫用"],"127.0.0.5":["bad","疑似被入侵主機"],"127.0.0.6":["warn","未知類型"],"127.0.0.7":["warn","DDOS 殭屍"],"127.0.0.8":["warn","SOCKS Proxy"],"127.0.0.9":["warn","HTTP Proxy"],"127.0.0.10":["warn","ProxyChain"],"127.0.0.11":["warn","Web Page Proxy"],"127.0.0.12":["warn","Open DNS Resolver"],"127.0.0.13":["bad","疑似殭屍"],"127.0.0.14":["warn","Wingate Proxy"],"127.0.0.15":["warn","疑似殭屍"],"127.0.0.16":["bad","自動化攻擊"],"127.0.0.17":["warn","疑似殭屍"],"127.0.0.18":["warn","DNS 濫用"],"127.0.0.19":["bad","疑似殭屍"],"127.0.0.20":["warn","疑似殭屍"],"127.0.0.21":["warn","疑似殭屍"],"127.0.0.22":["warn","疑似殭屍"],"127.0.0.23":["warn","疑似殭屍"]}},
+ {name:"S5H",zone:"all.s5h.net",codes:{}},
+ {name:"Manitu",zone:"ix.dnsbl.manitu.net",codes:{}},
+ {name:"Mailspike",zone:"bl.mailspike.net",codes:{}},
+ {name:"SORBS",zone:"dnsbl.sorbs.net",codes:{"127.0.0.2":["warn","Open HTTP Proxy"],"127.0.0.3":["warn","SOCKS Proxy"],"127.0.0.4":["warn","其他 Proxy"],"127.0.0.5":["warn","Open SMTP Relay"],"127.0.0.6":["warn","疑似垃圾信來源"],"127.0.0.7":["warn","疑似垃圾信來源"],"127.0.0.8":["warn","疑似垃圾信來源"],"127.0.0.9":["bad","殭屍網路"],"127.0.0.10":["policy","動態 IP 政策標記"],"127.0.0.11":["warn","疑似垃圾信來源"],"127.0.0.12":["warn","疑似垃圾信來源"]}}
+];
+async function dnsblQuery(ip,zone){
+ const rev=ip.split(".").reverse().join(".");
+ const d=await fetchJson("https://dns.google/resolve?name="+rev+"."+zone+"&type=A",8000);
+ if(d.Status===3)return null;
+ if(d.Answer&&d.Answer.length)return d.Answer.map(a=>a.data);
+ return null;
+}
+$("repBtn").onclick=async()=>{
+ const ip=state.manualIp||state.ip;
+ if(!ip){$("repResult").innerHTML='<p class="bad">尚未偵測到 IP，請先完成上方偵測或手動查詢。</p>';return}
+ if(ip.includes(":")){$("repResult").innerHTML='<p class="warn">DNS 黑名單主要查 IPv4；目前是 IPv6，請手動查詢 IPv4 位址。</p>';return}
+ $("repBtn").disabled=true;$("repStatus").textContent="查詢 "+shownIp(ip)+" …";
+ const rows=[];let bad=0,warn=0,policy=0,unknown=0;
+ for(const z of DNSBL){
+  try{
+   const codes=await dnsblQuery(ip,z.zone);
+   if(!codes){rows.push({name:z.name,zone:z.zone,status:"未列入",cls:"good"});continue}
+   for(const code of codes){
+    const info=z.codes[code];
+    if(info){if(info[0]==="bad")bad++;else if(info[0]==="policy")policy++;else warn++;
+     rows.push({name:z.name,zone:z.zone,status:info[1]+" ("+code+")",cls:info[0]==="bad"?"bad":(info[0]==="policy"?"muted":"warn")});
+    }else{unknown++;rows.push({name:z.name,zone:z.zone,status:"已列入，代碼意義未知 ("+code+")",cls:"warn"})}
+   }
+  }catch(e){rows.push({name:z.name,zone:z.zone,status:"查詢失敗",cls:"muted"})}
+ }
+ let tor="查不到";
+ try{const t=await fetchJson("https://onionoo.torproject.org/details?search="+encodeURIComponent(ip),8000);
+  tor=(t.relays&&t.relays.some(r=>r.exit_addresses&&r.exit_addresses.includes(ip)))?"是 Tor 出口節點":"未發現為 Tor 出口節點";
+ }catch(e){}
+ let rdap="查不到";
+ try{const r=await fetchJson("https://rdap.org/ip/"+encodeURIComponent(ip),8000);
+  const abuse=(r.entities||[]).flatMap(en=>(en.vcardArray&&en.vcardArray[1]||[]).filter(v=>v[0]==="email").map(v=>v[3]));
+  rdap=[r.handle,r.name,r.country,abuse.length?"聯絡："+abuse.join(", "):null].filter(Boolean).join("・")||"查不到";
+ }catch(e){}
+ state.reputation={ip:ip,bad:bad,warn:warn,policy:policy,unknown:unknown,rows:rows,tor:tor,rdap:rdap};
+ $("repResult").innerHTML='<p>總覽：不良信譽列入 <strong class="'+(bad?"bad":"good")+'">'+bad+'</strong> 個・可疑標記 '+warn+' 個・政策標記 '+policy+' 個・代碼意義未知 '+unknown+' 個</p>'+
+  "<table><tr><th>黑名單</th><th>結果</th></tr>"+rows.map(r=>"<tr><td>"+esc(r.name)+"<br><span class='muted'>"+esc(r.zone)+"</span></td><td class='"+r.cls+"'>"+esc(r.status)+"</td></tr>").join("")+"</table>"+
+  '<div class="grid" style="margin-top:10px"><div class="item"><b>Tor 出口節點</b><span>'+esc(tor)+'</span></div><div class="item"><b>RDAP</b><span>'+esc(rdap)+'</span></div></div>'+
+  '<p class="small muted">Spamhaus 因封鎖公開解析器查詢、容易誤判，未列入本表。</p>';
+ $("repStatus").textContent="完成";$("repBtn").disabled=false;
+};
+function reportObject(){
+ const mask=$("reportMask").checked;const m=ip=>mask?maskIp(ip):ip;
+ return{generatedAt:new Date().toISOString(),ip:state.ip?m(state.ip):null,detail:state.detail?Object.assign({},state.detail,{ip:m(state.detail.ip)}):null,
+ dnsPing:state.dnsPing,speed:state.speed,leak:state.leak?{dns:state.leak.dns&&state.leak.dns.dns?{dns:Object.assign({},state.leak.dns.dns,{ip:m(state.leak.dns.dns.ip)})}:state.leak.dns,webrtc:state.leak.webrtc.map(m)}:null,
+ custom:state.custom,trace:state.trace?{target:state.trace.target,probe:state.trace.probe}:null,
+ reputation:state.reputation?Object.assign({},state.reputation,{ip:m(state.reputation.ip)}):null,
+ note:"未測項目為 null；延遲為 HTTPS 近似值，非 ICMP。"};
+}
+$("copyJson").onclick=async()=>{await navigator.clipboard.writeText(JSON.stringify(reportObject(),null,2));$("reportStatus").textContent="JSON 報告已複製"};
+$("copyReport").onclick=async()=>{
+ const r=reportObject();const d=r.detail||{};
+ const lines=["目前 IP 查詢報告","時間："+r.generatedAt,"IP："+(r.ip||"未測量"),"國家："+(d.country||"未測量"),"城市："+(d.city||"未測量"),"ISP："+(d.isp||"未測量"),"ASN："+(d.asn||"未測量"),
+ "下載："+(r.speed.downloadMbps?r.speed.downloadMbps.toFixed(1)+" Mbps":"未測量"),"上傳："+(r.speed.uploadMbps?r.speed.uploadMbps.toFixed(1)+" Mbps":"未測量"),
+ "DNS 延遲："+(r.dnsPing?r.dnsPing.map(x=>x.name+" "+(x.stats?x.stats.avg.toFixed(0)+"ms":"測不到")).join("、"):"未測量"),
+ "信譽："+(r.reputation?("不良信譽 "+r.reputation.bad+"・政策標記 "+r.reputation.policy):"未測量"),r.note];
+ await navigator.clipboard.writeText(lines.join("\n"));$("reportStatus").textContent="文字報告已複製";
+};
+$("clearHistory").onclick=()=>{try{localStorage.removeItem("ipcheck_history")}catch(e){}renderHistory();$("reportStatus").textContent="本機紀錄已清除"};
+renderHistory();
+detect();
+</script>
+</body>
+</html>
