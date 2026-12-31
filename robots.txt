@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://poster-creator.github.io/ip-check/sitemap.xml
